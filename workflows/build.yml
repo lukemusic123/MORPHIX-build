@@ -1,0 +1,53 @@
+name: Build MORPHIX
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DMORPHIX_BUILD_TESTS=OFF
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target Morphix_VST3 --parallel 3
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: MORPHIX-Windows
+          path: build/Morphix_artefacts/Release/VST3/
+          if-no-files-found: error
+
+  macos:
+    name: macOS VST3
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMORPHIX_BUILD_TESTS=OFF
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target Morphix_VST3 --parallel 3
+
+      # Sign locally and zip here: artifact upload alone loses file permissions inside the plugin.
+      - name: Package
+        run: |
+          cd build/Morphix_artefacts/Release/VST3
+          codesign --force --deep -s - MORPHIX.vst3
+          codesign --verify --deep --strict MORPHIX.vst3
+          lipo -info MORPHIX.vst3/Contents/MacOS/MORPHIX
+          ditto -c -k --keepParent MORPHIX.vst3 "$GITHUB_WORKSPACE/MORPHIX-macOS.zip"
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: MORPHIX-macOS
+          path: MORPHIX-macOS.zip
+          if-no-files-found: error
