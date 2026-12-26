@@ -187,8 +187,10 @@ public:
             juce::PopupMenu m;
             m.setLookAndFeel (&getLookAndFeel());
             for (int i = 0; i < shapeNames().size(); ++i) m.addItem (i + 1, shapeNames()[i]);
+            // Declared here, not in the lambda capture: MSVC resolves `this` wrongly there.
+            const juce::Component::SafePointer<EffectsPage> safe (this);
             m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (presets),
-                             [safe = juce::Component::SafePointer<EffectsPage> (this)] (int r)
+                             [safe] (int r)
                              { if (safe != nullptr && r > 0) safe->lfo.edit ([r] (Shape& s) { s = namedShape (r - 1); }); });
         };
         grid.onClick = [this]
